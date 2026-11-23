@@ -11,14 +11,20 @@ let package = Package(
             targets: ["CapApp-SPM"])
     ],
     dependencies: [
-        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "8.2.0")
+        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "8.2.0"),
+        .package(name: "CapacitorCommunityNativeAudio", path: "../../../node_modules/@capacitor-community/native-audio"),
+        .package(name: "CapgoCapacitorFlash", path: "../../../node_modules/@capgo/capacitor-flash"),
+        .package(name: "CapgoCapacitorKeepAwake", path: "../../../node_modules/@capgo/capacitor-keep-awake")
     ],
     targets: [
         .target(
             name: "CapApp-SPM",
             dependencies: [
                 .product(name: "Capacitor", package: "capacitor-swift-pm"),
-                .product(name: "Cordova", package: "capacitor-swift-pm")
+                .product(name: "Cordova", package: "capacitor-swift-pm"),
+                .product(name: "CapacitorCommunityNativeAudio", package: "CapacitorCommunityNativeAudio"),
+                .product(name: "CapgoCapacitorFlash", package: "CapgoCapacitorFlash"),
+                .product(name: "CapgoCapacitorKeepAwake", package: "CapgoCapacitorKeepAwake")
             ]
         )
     ]
