@@ -1,42 +1,64 @@
 # PhoneAlarm
 
-This template should help get you started developing with Vue 3 in Vite.
+PhoneAlarm is a small mobile alarm app that can detect movement and respond with a sound and, when supported, the device's flashlight. It is built with Vue and Capacitor to bring a web-based interface together with native device features.
 
-## Recommended IDE Setup
+> **Course project:** This application was created as a school project for an assignment to build a functional native application using Vue and either Capacitor or Electron. The project explores Capacitor plugins and communication with mobile-device features; it is an educational prototype, not a production-ready security or safety system.
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## What it does
 
-## Recommended Browser Setup
+- Arm or disarm the motion alarm from the app.
+- Listen for device movement while the alarm is armed.
+- When movement is detected, play a looping alarm sound and toggle the flashlight if the device supports it.
+- Keep the device awake while the alarm is triggered, when supported.
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+Plugin and hardware support can vary between devices and platforms. The app needs the relevant device permissions, and it should not be relied on as a security, emergency, or safety alarm.
 
-## Type Support for `.vue` Imports in TS
+## Built with
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+- [Vue 3](https://vuejs.org/) and [TypeScript](https://www.typescriptlang.org/)
+- [Vite](https://vite.dev/)
+- [Capacitor](https://capacitorjs.com/)
+- Capacitor Motion, Native Audio, Flash, and Keep Awake plugins
 
-## Customize configuration
+## Getting started
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+### Requirements
 
-## Project Setup
+- Node.js `^20.19.0` or `>=22.12.0`
+- npm
+- Android Studio for Android builds, or Xcode on macOS for iOS builds
+
+### Install and run the web development server
 
 ```sh
 npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+The web development server is useful for working on the interface. Native device plugins require a native build and may not work in a regular desktop browser.
+
+### Build and sync native projects
 
 ```sh
 npm run build
 ```
+
+This type-checks and builds the web app, then syncs the output with the Capacitor native projects. To open a project in its native IDE:
+
+```sh
+npx cap open android
+npx cap open ios
+```
+
+Build and run the app on a device or emulator from Android Studio or Xcode. Native platform setup and signing may be required.
+
+## Project structure
+
+- `src/` — Vue application
+- `public/alarm.mp3` — alarm sound
+- `android/` — Android native project
+- `ios/` — iOS native project
+
+## License
+
+No license has been added to this repository. Public visibility alone does not grant permission to reuse, modify, or distribute the code.
