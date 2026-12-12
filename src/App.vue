@@ -2,7 +2,7 @@
 	<main>
 		<h1>Phone Alarm App</h1>
 		<div>
-			<button id="armButton" @click="amrDisarmFunction">
+			<button id="armButton" @click="toggleAlarm">
 				{{ buttonText }}
 			</button>
 		</div>
@@ -11,6 +11,7 @@
 
 <script setup lang="ts">
 	import { computed, ref, watch } from "vue";
+	import { Capacitor } from "@capacitor/core";
 	import { Motion } from "@capacitor/motion";
 	import { CapacitorFlash as Flash } from "@capgo/capacitor-flash";
 	import { KeepAwake } from "@capgo/capacitor-keep-awake";
@@ -21,9 +22,6 @@
 		armed.value ? "Disarm alarm 🔓" : "Arm alarm 🔒",
 	);
 
-	const amrDisarmFunction = computed(() =>
-		armed.value ? disarmAlarm : armAlarm,
-	);
 	const alarmTrigerred = ref(false);
 
 	const bgColor = computed(() => (armed.value ? "#ff0f0f" : "#ffffff"));
@@ -36,16 +34,29 @@
 		{ immediate: true },
 	);
 
-	NativeAudio.preload({
+	void NativeAudio.preload({
 		assetId: "alarm",
-		assetPath: "public/alarm.mp3", // <-- Add "public/" here
+		assetPath: Capacitor.isNativePlatform() ? "public/alarm.mp3" : "/alarm.mp3",
 		audioChannelNum: 1,
 		isUrl: false,
+	}).catch((error) => {
+		console.error("Unable to preload the alarm sound.", error);
 	});
+
+	const toggleAlarm = () => {
+		if (armed.value) {
+			void disarmAlarm();
+		} else {
+			void armAlarm();
+		}
+	};
 
 	const armAlarm = async () => {
 		try {
-			if (typeof (DeviceMotionEvent as any).requestPermission === "function") {
+			if (
+				typeof DeviceMotionEvent !== "undefined" &&
+				typeof (DeviceMotionEvent as any).requestPermission === "function"
+			) {
 				const permissionState = await (
 					DeviceMotionEvent as any
 				).requestPermission();
@@ -58,16 +69,20 @@
 			armed.value = true;
 
 			await Motion.addListener("accel", (event) => {
-				const moveX = Math.abs(event.acceleration.x);
-				const moveY = Math.abs(event.acceleration.y);
-				const moveZ = Math.abs(event.acceleration.z);
+				const acceleration = event.accelerationIncludingGravity ?? event.acceleration;
+				const moveX = Math.abs(acceleration?.x ?? 0);
+				const moveY = Math.abs(acceleration?.y ?? 0);
+				const moveZ = Math.abs(acceleration?.z ?? 0);
 
-				if (moveX > 1 && moveY > 1 && moveZ > 1 && armed.value) {
+				if (
+					Math.sqrt(moveX * moveX + moveY * moveY + moveZ * moveZ) > 12 &&
+					armed.value
+				) {
 					alarmTrigerred.value = true;
 				}
 			});
 
-			NativeAudio.setVolume({
+			await NativeAudio.setVolume({
 				assetId: "alarm",
 				volume: 1,
 			});
@@ -83,11 +98,14 @@
 
 		try {
 			clearInterval(flashIntervalId);
-			await Flash.switchOff();
-			await KeepAwake.allowSleep();
-			NativeAudio.stop({
+			if (Capacitor.isNativePlatform()) {
+				await Flash.switchOff();
+				await KeepAwake.allowSleep();
+			}
+			await NativeAudio.stop({
 				assetId: "alarm",
 			});
+			await Motion.removeAllListeners();
 		} catch (error) {
 			console.error("Error disarming alarm. " + error);
 		}
@@ -95,23 +113,39 @@
 
 	watch(alarmTrigerred, async (status: boolean) => {
 		if (status === false) return;
-		if (await Flash.isAvailable()) {
-			flashIntervalId = setInterval(async () => {
-				try {
-					await Flash.toggle();
-				} catch (error) {
-					console.error("Error toggleing flash light. " + error);
+		if (Capacitor.isNativePlatform()) {
+			try {
+				const { value: flashAvailable } = await Flash.isAvailable();
+				if (flashAvailable) {
+					flashIntervalId = setInterval(async () => {
+						try {
+							await Flash.toggle();
+						} catch (error) {
+							console.error("Error toggling flashlight.", error);
+						}
+					}, 500);
 				}
-			}, 500);
+			} catch (error) {
+				console.error("Unable to access the flashlight.", error);
+			}
 		}
 
-		if (await KeepAwake.isSupported()) {
-			await KeepAwake.keepAwake();
+		if (Capacitor.isNativePlatform()) {
+			try {
+				const { isSupported } = await KeepAwake.isSupported();
+				if (isSupported) {
+					await KeepAwake.keepAwake();
+				}
+			} catch (error) {
+				console.error("Unable to keep the device awake.", error);
+			}
 		}
 
-		NativeAudio.loop({
-			assetId: "alarm",
-		});
+		try {
+			await NativeAudio.loop({ assetId: "alarm" });
+		} catch (error) {
+			console.error("Unable to play the alarm sound.", error);
+		}
 	});
 </script>
 
